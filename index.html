@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 검색엔진에 잡히지 않게 -->
+<meta name="robots" content="noindex, nofollow">
+<title>편지 잘 읽었어?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang&family=Nanum+Pen+Script&display=swap">
+<style>
+  /* ===== 1. 기본 ===== */
+  :root {
+    --ink: #38344a; --paper: #fffefc;
+    --serif: "Gowun Batang", "AppleMyungjo", "Batang", serif;
+    --hand: "Nanum Pen Script", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --band: calc(78px + env(safe-area-inset-bottom));   /* 아래 체크 식탁보 높이 */
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: var(--serif); color: var(--ink); background: #d6e0e8; overflow: hidden; }
+  button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
+  svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+  /* ===== 2. 옆으로 넘기기 ===== */
+  #slides {
+    display: flex;
+    height: 100vh;
+    height: 100dvh;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  #slides::-webkit-scrollbar { display: none; }
+  .slide {
+    position: relative;
+    flex: 0 0 100%;
+    overflow: hidden;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--bg);
+    color: var(--text, var(--ink));
+  }
+
+  /* 아래쪽 체크 식탁보 */
+  .ground {
+    position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--band);
+    background-color: #fffdf9;
+    --check: color-mix(in srgb, var(--ground) 52%, transparent);
+    background-image: linear-gradient(90deg, var(--check) 50%, transparent 50%), linear-gradient(var(--check) 50%, transparent 50%);
+    background-size: 24px 24px;
+  }
+
+  /* ===== 3. 진행 바 ===== */
+  #progress {
+    position: fixed; z-index: 10;
+    top: calc(14px + env(safe-area-inset-top)); left: 18px; right: 18px;
+    display: flex; gap: 5px;
+    opacity: 0; transition: opacity .3s, color .3s;
+  }
+  #progress.show { opacity: 1; }
+  #progress span { flex: 1; height: 3px; border-radius: 2px; background: currentColor; opacity: .22; transition: opacity .3s; }
+  #progress span.on { opacity: .9; }
+
+  /* ===== 4. 첫 화면과 케이크 ===== */
+  .cover, .cake { text-align: center; }
+  .cover > div:first-child, .cake h1 { position: relative; z-index: 2; margin-top: 21vh; padding: 0 24px; }
+  .cover h1, .cake h1 { font: 400 clamp(32px, 9.4vw, 44px)/1.35 var(--serif); letter-spacing: -.02em; word-break: keep-all; }
+  .cover p { margin-top: 10px; font-size: 16px; line-height: 1.6; opacity: .75; word-break: keep-all; }
+  .party { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(var(--band) - 7px); display: flex; align-items: flex-end; justify-content: center; }
+  .party .buddy { width: 72px; }
+  .named { position: relative; z-index: 1; }
+  .named span {
+    position: absolute; top: calc(100% + 11px); left: 50%;
+    padding: 2px 13px 3px; white-space: nowrap;
+    font: 400 23px/1.3 var(--hand); color: var(--ink);
+    background: var(--paper); border-radius: 3px;
+    box-shadow: 0 2px 5px rgba(40,34,60,.18);
+    transform: translateX(-50%) rotate(-2deg);
+  }
+  .named:last-child span { transform: translateX(-50%) rotate(2deg); }
+  .gift { position: relative; width: 158px; height: 158px; margin: 0 -8px; }
+  .gift svg { position: absolute; inset: 0; }
+  .gift .lid { transition: transform .7s cubic-bezier(.2,1.2,.4,1); transform-origin: 80% 40%; }
+  .gift .heart { position: absolute; left: 50%; top: 40%; width: 20px; height: 20px; margin-left: -10px; opacity: 0; }
+  .gift.open .lid { transform: translate(36px, -56px) rotate(24deg); }
+  .gift.open .heart { animation: pop .9s ease-out both; }
+  .gift:not(.open) { animation: wiggle 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes pop {
+    0% { opacity: 0; transform: translate(0,0) scale(.3); }
+    30% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--x), -150px) rotate(var(--r)) scale(1.4); }
+  }
+  @keyframes wiggle { 0%, 74%, 100% { transform: rotate(0); } 80%, 92% { transform: rotate(-2.5deg); } 86%, 97% { transform: rotate(2.5deg); } }
+
+  /* ===== 5. 달 화면 ===== */
+  .month h2 {
+    z-index: 2; position: relative;
+    margin-top: calc(30px + env(safe-area-inset-top));
+    width: min(72vw, 310px, 43vh);
+    font: 400 clamp(34px, 6.6vh, 50px)/1.25 var(--serif); letter-spacing: -.03em;
+  }
+  .polaroid {
+    position: relative; z-index: 3;
+    width: min(72vw, 310px, 43vh); aspect-ratio: 5 / 6;
+    margin-top: 1.6vh;
+    perspective: 1200px;
+    transform: rotate(var(--tilt));
+  }
+  .card { display: block; position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.4,.1,.2,1); }
+  .card.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    padding: 13px 13px 6px;
+    color: var(--ink);
+    background: var(--paper);
+    border-radius: 2px;
+    box-shadow: 0 1px 2px rgba(40,34,60,.18), 0 14px 28px -8px rgba(40,34,60,.32);
+    -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  }
+  .back {
+    transform: rotateY(180deg);
+    align-items: center; justify-content: center;
+    padding: 26px 22px;
+    font: 400 27px/1.45 var(--hand);
+    white-space: pre-line; word-break: keep-all;
+  }
+  .photo {
+    position: relative; flex: 1; min-height: 0; overflow: hidden;
+    display: grid; place-content: center; justify-items: center; gap: 2px;
+    background: #ebe8e6; font-size: 13px; color: #85808f;
+  }
+  .photo svg { width: 38px; height: 38px; }
+  .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .caption { padding: 5px 2px 3px; font: 400 clamp(23px, 3.6vh, 27px)/1.25 var(--hand); text-align: left; }
+
+  /* 사진 인화 효과 */
+  .photo { filter: brightness(1.9) contrast(.4) saturate(0); }
+  .seen .photo { filter: none; transition: filter 2.4s ease-out .2s; }
+
+  /* 반투명 테이프 */
+  .tape {
+    position: absolute; z-index: 2; top: -12px; left: var(--tape-x);
+    width: 76px; height: 23px; pointer-events: none;
+    background: var(--ground); opacity: .72;
+    transform: rotate(var(--tape-r));
+  }
+
+  /* ===== 6. 식탁보 위의 동글이와 뾰족이 ===== */
+  .scene {
+    position: absolute; z-index: 2; bottom: calc(var(--band) - 5px); left: 0; right: 0;
+    display: flex; justify-content: center; align-items: flex-end; gap: 7px;
+  }
+  .even .scene { flex-direction: row-reverse; }
+  .buddy { width: clamp(46px, 8.6vh, 64px); aspect-ratio: 1; }
+  .prop  { width: clamp(44px, 8.2vh, 60px); aspect-ratio: 1; }
+  .prop svg { filter: saturate(.72); }
+  .now .buddy { animation: sway 2.8s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+  .now .buddy + .buddy { animation-delay: -1.4s; }
+  @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  .say {
+    position: absolute; left: 50%; bottom: calc(100% + 10px);
+    padding: 3px 14px; white-space: nowrap;
+    font: 400 21px/1.35 var(--hand); color: var(--ink);
+    background: var(--paper); border-radius: 16px;
+    transform: translateX(-50%);
+  }
+  .say::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 9px; height: 9px; margin-left: -4px; background: inherit; transform: rotate(45deg); }
+
+  /* ===== 7. 이동 버튼 ===== */
+  #nav { position: fixed; z-index: 10; bottom: calc(17px + env(safe-area-inset-bottom)); left: 18px; right: 18px; display: flex; justify-content: space-between; pointer-events: none; }
+  #nav button { width: 44px; height: 44px; padding: 13px; pointer-events: auto; background: var(--paper); border-radius: 50%; box-shadow: 0 2px 8px rgba(40,34,60,.16); }
+  #nav button:active { transform: scale(.94); }
+  #nav button:disabled { visibility: hidden; }
+
+  /* ===== 8. 떠다니는 것 ===== */
+  .bit { position: absolute; z-index: 0; top: 0; pointer-events: none; opacity: .75; animation: fall linear infinite paused; }
+  .now .bit { animation-play-state: running; }
+  @keyframes fall {
+    from { transform: translate(0, -10vh) rotate(0deg); }
+    50%  { transform: translate(24px, 50vh) rotate(90deg); }
+    to   { transform: translate(-12px, 110vh) rotate(180deg); }
+  }
+
+  /* ===== 타라라락 사진 ===== */
+  .pour h1 { position: relative; z-index: 2; margin-top: 21vh; font: 400 clamp(30px, 8.6vw, 42px)/1.35 var(--serif); letter-spacing: -.02em; }
+  .pour .scene { z-index: 4; }
+  .pile { position: absolute; z-index: 3; top: calc(34px + env(safe-area-inset-top)); bottom: calc(var(--band) + 100px); left: 0; right: 0; }
+  .snap {
+    position: absolute; left: var(--x); top: var(--y);
+    width: min(40vw, 170px, 25vh); aspect-ratio: 5 / 6; padding: 6px 6px 20px;
+    background: var(--paper); border-radius: 1px;
+    box-shadow: 0 1px 2px rgba(40,34,60,.2), 0 8px 16px -5px rgba(40,34,60,.32);
+    transform: translate(-50%, -50%) rotate(var(--r));
+    animation: toss .42s cubic-bezier(.2,.8,.3,1) both;
+  }
+  .snap div { height: 100%; display: grid; place-items: center; background: var(--c); }
+  .snap svg { width: 30%; height: auto; }
+  .snap img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  @keyframes toss { from { opacity: 0; transform: translate(-50%, 40vh) rotate(calc(var(--r) * -4)) scale(1.5); } }
+
+  /* ===== 9. 케이크와 촛불 ===== */
+  .cake p { position: relative; z-index: 2; margin-top: 10px; font-size: 16px; opacity: .75; }
+  .cake::after {                                       /* 불이 꺼지면 어두워져요 */
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: #2f3350; opacity: 0; transition: opacity 1.1s .25s;
+  }
+  .cake.out::after { opacity: .86; }
+  .flames {                                            /* 바람이 셀수록 눕고 작아져요 */
+    transform: skewX(calc(var(--blow, 0) * -28deg)) scaleY(calc(1 - var(--blow, 0) * .4));
+    transform-origin: 50px 20px;
+  }
+  .flames path { transition: opacity .2s; }
+  .smoke, .flames path.off { opacity: 0; }
+  .cake p.pop { animation: hint .45s ease-out; }
+  @keyframes hint { from { opacity: 0; transform: translateY(6px); } }
+  .out .smoke { animation: smoke 1.3s ease-out both; }
+  @keyframes smoke { 0% { opacity: 0; transform: translateY(6px); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-16px); } }
+  .cakebox { width: 184px; height: 184px; margin: 0 -10px -6px; }
+  .now .flame { animation: flicker 1.1s ease-in-out infinite alternate; }
+  @keyframes flicker { to { transform: translateY(-1.5px); opacity: .75; } }
+
+  /* ===== 10. 하트 엔딩 ===== */
+  .ending { text-align: center; }
+  .heartbox {
+    position: relative; z-index: 3;
+    width: min(98vw, 520px, 57vh); aspect-ratio: 1 / .965;
+    margin-top: calc(4.5vh + env(safe-area-inset-top));
+  }
+  .heartbox.beat { animation: beat 1.8s ease-in-out .2s 2; }
+  @keyframes beat { 0%, 40%, 100% { transform: scale(1); } 14% { transform: scale(1.045); } 26% { transform: scale(1.01); } 33% { transform: scale(1.03); } }
+  .tile {
+    position: absolute; left: var(--x); top: var(--y);
+    width: var(--size); height: var(--size);
+    border: 1px solid var(--paper); border-radius: 2px; background: var(--c, #ccc);
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) rotate(var(--r)) scale(2.6);
+  }
+  .tile.fly { opacity: 1; }
+  .gather .tile {
+    opacity: 1; transform: translate(-50%, -50%);
+    transition: transform 1.5s cubic-bezier(.3,.1,.15,1) var(--wait), opacity .5s var(--wait);
+  }
+  .last { position: relative; z-index: 3; margin-top: 2.6vh; padding: 0 18px; font: 400 clamp(29px, 5vh, 38px)/1.3 var(--hand); white-space: pre-line; word-break: keep-all; }
+  .last span { opacity: 0; transition: opacity .25s; }
+  .last span.on { opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::after { animation: none !important; transition: none !important; }
+    .bit { top: var(--rest); }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress" aria-hidden="true"></div>
+<main id="slides"></main>
+<div id="nav">
+  <button id="prev" aria-label="이전"></button>
+  <button id="next" aria-label="다음"></button>
+</div>
+
+<script>
+  /* =====================================================
+     ★ 여기만 바꾸면 돼요! 따옴표 안의 글자만 고치세요.
+     ===================================================== */
+
+  // 첫 화면 (손편지를 읽고 QR로 들어온 순간)
+  const opening = {
+    title: "편지 잘 읽었어?",
+    text: "사실 하나 더 있어. 선물 톡 눌러봐!",
+    names: ["동글이", "뾰족이"],   // 캐릭터 이름표 (왼쪽, 오른쪽)
+  };
+
+  // 사진이 타라라락 쏟아지는 화면 (photos/more 폴더에 01.jpg, 02.jpg, 03.jpg ... 순서대로)
+  const pileText = {
+    title: "아직 안 끝났어!",
+    start: "잠깐, 더 있어",
+    end: "못 고르겠어서 다 넣었어 ㅋㅋ",
+  };
+
+  // 케이크 화면
+  const cakeText = "이제 소원 빌 시간!";
+  const cakeHint = {
+    ready: "소원 빌었으면 촛불을 톡 눌러봐",        // 누르면 마이크 허용 창이 떠요
+    blow: "이제 후~ 하고 불어봐!",
+    again: "잘 안 꺼지면 촛불을 톡 눌러도 돼",      // 7초 동안 안 꺼질 때
+    noMic: "마이크가 안 켜졌네. 촛불을 톡 눌러서 꺼줘",   // 마이크를 못 쓸 때
+  };
+
+  // 사진이 하트로 모이면서 써지는 마지막 한마디 (\n = 줄바꿈)
+  const lastWords = "생일 축하해\n그리고 우리 1주년도 축하해";
+
+  /* photo   : 사진 경로 (photos 폴더에 01.jpg ~ 12.jpg)
+     caption : 사진 아래 한 줄
+     back    : 뒤집으면 나오는 글 (\n = 줄바꿈)
+     say     : 캐릭터 말풍선
+     float   : 떨어지는 그림. 눈 하트 새싹 벚꽃 클로버 비 물방울 수박 별 단풍 낙엽
+               (이모지를 넣어도 되고, ""로 비우면 안 나와요)
+     bg      : 배경색
+     pos     : (선택) 사진이 잘릴 때 보여줄 위치. "50% 0%"는 맨 위, "50% 100%"는 맨 아래
+     fit     : (선택) "contain"이면 자르지 않고 전체를 보여줘요 */
+  const months = [
+    { photo: "photos/01.jpg", caption: "1월, ○○에서",  back: "그때 못 한 말을\n여기에 적어줘", say: "사진 눌러봐!",       float: "눈",     bg: "#cbd9e3" },
+    { photo: "photos/02.jpg", caption: "2월, ○○에서",  back: "2월의 너에게",  say: "초콜릿 먹을래?",     float: "하트",   bg: "#e6c3c6" },
+    { photo: "photos/03.jpg", fit: "contain", caption: "3월, ○○에서",  back: "3월의 너에게",  say: "어, 새싹이다",       float: "새싹",   bg: "#e8dfb6" },
+    { photo: "photos/04.jpg", caption: "4월, ○○에서",  back: "4월의 너에게",  say: "꽃잎 잡았다!",       float: "벚꽃",   bg: "#f0d9dd" },
+    { photo: "photos/05.jpg", caption: "5월, ○○에서",  back: "5월의 너에게",  say: "도시락 싸왔지롱",    float: "클로버", bg: "#c6d3b8" },
+    { photo: "photos/06.jpg", caption: "6월, ○○에서",  back: "6월의 너에게",  say: "우산 같이 쓰자",     float: "비",     bg: "#b4c1d2" },
+    { photo: "photos/07.jpg", caption: "7월, ○○에서",  back: "7월의 너에게",  say: "풍덩!",              float: "물방울", bg: "#b2d2d4" },
+    { photo: "photos/08.jpg", pos: "50% 25%", caption: "8월, ○○에서",  back: "8월의 너에게",  say: "가운데는 너 먹어",   float: "수박",   bg: "#efd598" },
+    { photo: "photos/09.jpg", caption: "9월, ○○에서",  back: "9월의 너에게",  say: "달 진짜 크다",       float: "별",     bg: "#535c82" },
+    { photo: "photos/10.jpg", caption: "10월, ○○에서", back: "10월의 너에게", say: "제일 예쁜 거 주웠어", float: "단풍",   bg: "#dfb18a" },
+    { photo: "photos/11.jpg", caption: "11월, ○○에서", back: "11월의 너에게", say: "호호 불어 먹어",     float: "낙엽",   bg: "#c9b4a3" },
+    { photo: "photos/12.jpg", caption: "12월, ○○에서", back: "12월의 너에게", say: "벌써 열두 장째야",   float: "눈",     bg: "#36584c" },
+  ];
+
+  /* =====================================================
+     여기부터는 그림과 동작이에요. 안 건드려도 돼요.
+     ===================================================== */
+
+  // 달마다 다른 꾸미기: 식탁보 색, 글자 색, 사진 기울기, 소품, 캐릭터 액세서리
+  const looks = [
+    ["#8ba6bd", "#38344a", -1.5, "snowman",  "scarf"],
+    ["#c4606f", "#38344a", 1.5,  "choco",    ""],
+    ["#a9a052", "#38344a", -1,   "sprout",   ""],
+    ["#d693a3", "#38344a", 2,    "blossom",  "flower"],
+    ["#7d9a69", "#38344a", -2,   "lunch",    ""],
+    ["#6c82a4", "#38344a", 1,    "umbrella", ""],
+    ["#4d979c", "#38344a", -1.5, "tube",     "glasses"],
+    ["#cf5a48", "#38344a", 2,    "melon",    "glasses"],
+    ["#d9b75c", "#fffdf6", -1.5, "moon",     ""],
+    ["#b45c38", "#38344a", 1.5,  "leaf",     "leafpin"],
+    ["#86634f", "#38344a", -1,   "potato",   "scarf"],
+    ["#bf4640", "#fffdf6", 1.5,  "tree",     "scarf"],
+  ];
+
+  const INK = "#38344a";
+  const svg = (box, body) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true"><g stroke="${INK}" stroke-width="${box * 0.02}" stroke-linecap="round" stroke-linejoin="round" fill="none">${body}</g></svg>`;
+
+  // ----- 액세서리 -----
+  const extras = {
+    "": () => "",
+    scarf: c => `<path d="M14 66 C34 77 66 77 87 65 L89 75 C66 87 33 87 13 77Z" fill="${c}" stroke="none"/><path d="M66 78 L64 98 L78 96 L77 75Z" fill="${c}" stroke="none"/>`,
+    glasses: () => `<path d="M22 45 H47 C47 60 24 61 22 45Z M53 45 H78 C76 61 53 60 53 45Z M47 47 H53" fill="${INK}"/>`,
+    flower: () => `<g transform="translate(66 17)" stroke="none" fill="#fff6f4"><circle cx="0" cy="-7" r="5.5"/><circle cx="7" cy="-1" r="5.5"/><circle cx="4" cy="7" r="5.5"/><circle cx="-4" cy="7" r="5.5"/><circle cx="-7" cy="-1" r="5.5"/><circle r="3.5" fill="#ffd34d"/></g>`,
+    leafpin: () => `<path d="M52 16 C50 2 64 -4 74 2 C73 13 64 19 52 16Z M54 14 L66 6" fill="#b45c38"/>`,
+    hat: c => `<path d="M34 17 L53 -17 L68 15 C58 22 44 22 34 17Z" fill="${c}" stroke="none"/><path d="M42 5 L60 1" stroke="#fffdf9" stroke-width="3"/><circle cx="53" cy="-18" r="4.5" fill="#fffdf9" stroke="none"/>`,
+  };
+
+  // ----- 동글이와 뾰족이 -----
+  const face = `<g fill="${INK}" stroke="none"><ellipse cx="37" cy="50" rx="2.8" ry="3.5"/><ellipse cx="63" cy="50" rx="2.8" ry="3.5"/></g><g fill="#e0697c" stroke="none" opacity=".42"><ellipse cx="26" cy="59" rx="6.5" ry="4.2"/><ellipse cx="74" cy="59" rx="6.5" ry="4.2"/></g><path d="M44 57 C45 62 49 62 50 58 C51 62 56 62 57 57" stroke-width="2.4"/>`;
+  const feet = `<path stroke-width="3" d="M36 90 L35 97 M62 90 L64 97"/>`;
+  const dong = extra => svg(100, `${feet}<path d="M50 13 C75 11 92 30 90 55 C89 80 72 92 49 91 C25 91 9 78 10 53 C11 29 27 14 50 13Z" fill="#f2cf74" stroke="none"/>${face}${extras[extra]("#c9534f")}`);
+  const bbyo = extra => svg(100, `${feet}<path d="M46 9 C49 4 54 5 57 10 C68 28 88 62 90 75 C92 89 78 91 50 91 C22 91 8 89 10 75 C12 62 35 27 46 9Z" fill="#86a9c6" stroke="none"/>${face}${extras[extra]("#5f7f68")}`);
+
+  // ----- 달마다 나오는 소품 -----
+  const props = {
+    snowman: `<circle cx="50" cy="70" r="26" fill="#fff"/><circle cx="50" cy="33" r="18" fill="#fff"/><path d="M50 34 L66 38 L50 40Z" fill="#ff9f4c"/><path d="M43 28 V29 M56 28 V29 M50 62 V63 M50 74 V75" stroke-width="5"/><path d="M25 62 L8 50 M75 62 L92 48"/><path d="M36 15 H65 M41 15 V1 H59 V15Z" fill="#ff8fa8"/>`,
+    choco: `<path d="M50 90 C10 64 6 38 22 26 C34 17 47 24 50 36 C54 23 68 17 79 27 C94 40 89 64 50 90Z" fill="#a8684c"/><path d="M20 47 C32 39 40 55 51 46 C62 38 70 54 82 45" stroke="#ffd3dc" stroke-width="5"/>`,
+    sprout: `<path d="M22 66 H78 L72 95 H28Z" fill="#ffa46b"/><path d="M50 66 C49 54 51 46 50 38"/><path d="M50 42 C28 44 18 30 18 16 C38 15 50 24 50 42Z M50 38 C52 18 66 10 83 12 C83 29 71 40 50 38Z" fill="#8fd06f"/>`,
+    blossom: `<path d="M46 97 C49 76 44 62 52 46 M49 66 L30 52 M50 56 L70 42" stroke-width="6"/><g fill="#ffb8d0"><circle cx="28" cy="42" r="17"/><circle cx="74" cy="37" r="18"/><circle cx="51" cy="24" r="21"/></g><path d="M45 20 V21 M59 28 V29 M27 40 V41 M76 34 V35" stroke="#fff" stroke-width="6"/>`,
+    lunch: `<path d="M17 57 C16 39 27 26 34 26 C42 26 51 41 50 57Z" fill="#fff"/><path d="M27 57 V45 H41 V57Z" fill="${INK}"/><circle cx="68" cy="45" r="13" fill="#ff7d7d"/><path d="M68 32 L73 25"/><path d="M10 56 H90 L84 94 H16Z" fill="#ffb98a"/><path d="M37 57 L38 93 M63 57 L62 93"/>`,
+    umbrella: `<path d="M50 14 V84 C50 97 33 97 33 85"/><path d="M6 52 C8 26 28 12 50 12 C73 12 92 27 94 52 C86 44 74 44 66 52 C60 44 42 44 35 52 C27 44 14 44 6 52Z" fill="#ff9db5"/><path d="M50 12 C40 22 35 36 35 51 M50 12 C61 23 66 37 66 51 M50 12 V5"/>`,
+    tube: `<ellipse cx="50" cy="70" rx="43" ry="24" fill="#fff"/><path d="M14 57 C22 50 30 48 38 47 L42 61 C36 62 32 64 29 66Z M86 57 C78 50 70 48 62 47 L58 61 C64 62 68 64 71 66Z M34 92 L39 79 H61 L66 92 C56 95 44 95 34 92Z" fill="#ff7d7d"/><ellipse cx="50" cy="68" rx="20" ry="9" fill="#7fd3e0"/>`,
+    melon: `<path d="M6 38 C10 76 34 93 52 92 C74 91 92 70 94 38Z" fill="#6cc070"/><path d="M15 38 C19 66 36 81 51 81 C68 81 82 63 86 38Z" fill="#ff7f86"/><path d="M34 50 V54 M50 60 V64 M66 50 V54 M50 45 V47" stroke-width="4.5"/>`,
+    moon: `<circle cx="50" cy="46" r="38" fill="#ffe88f"/><path d="M36 32 C30 34 30 42 37 42 M62 60 C70 58 70 50 63 49 M43 68 H45" stroke="#e8bd4c"/><path d="M14 93 C10 80 24 74 32 81 C38 68 58 70 61 81 C72 72 90 80 85 93Z" fill="#fff"/>`,
+    leaf: `<path d="M50 6 L59 27 L78 17 L74 39 L95 45 L76 58 L81 72 L56 70 L51 96 L46 70 L20 73 L25 58 L5 46 L27 39 L22 18 L41 28Z" fill="#ff7a4c"/><path d="M50 30 V70 M50 56 L34 46 M50 56 L67 45"/>`,
+    potato: `<path d="M12 64 C10 42 36 26 60 30 C84 33 95 52 88 68 C80 87 52 92 34 86 C21 82 13 76 12 64Z" fill="#9b5a86"/><path d="M38 34 C48 30 60 29 70 33 C71 46 60 57 49 55 C40 53 36 43 38 34Z" fill="#ffd34d"/><path d="M36 17 C31 11 41 8 36 1 M54 16 C49 10 59 7 54 0 M72 19 C67 13 77 10 72 3"/>`,
+    tree: `<path d="M43 80 H57 V97 H43Z" fill="#a8745a"/><path d="M50 14 L70 42 H62 L82 64 H72 L90 84 H10 L28 64 H18 L38 42 H30Z" fill="#5fb87c"/><path d="M50 -2 L54 8 L64 9 L56 15 L59 25 L50 19 L41 25 L44 15 L36 9 L46 8Z" fill="#ffd34d"/><g stroke-width="2.4"><circle cx="45" cy="47" r="4.5" fill="#ff7d7d"/><circle cx="59" cy="60" r="4.5" fill="#8fd0f5"/><circle cx="37" cy="74" r="4.5" fill="#ffd34d"/><circle cx="66" cy="76" r="4.5" fill="#ff8fa8"/></g>`,
+  };
+
+  // ----- 떨어지는 작은 그림 -----
+  const spin = (angles, d, color) => angles.map(a => `<path d="${d}" fill="${color}" transform="rotate(${a} 12 12)"/>`).join("");
+  const bits = {
+    "눈": `<circle cx="12" cy="12" r="8" fill="#fff"/>`,
+    "하트": `<path d="M12 21 C1 14 1 5 7 4 C10 3.5 12 6 12 8 C13 5 15 3.5 18 4 C23 6 22 14 12 21Z" fill="#c9606e"/>`,
+    "새싹": `<path d="M12 22 V12" stroke="#7f9a5e" stroke-width="2.4"/><path d="M12 13 C4 14 2 8 2 4 C9 4 12 7 12 13Z M12 12 C12 5 17 3 22 4 C22 10 18 13 12 12Z" fill="#8ba869"/>`,
+    "벚꽃": spin([0, 72, 144, 216, 288], "M12 12 C6 7 8 1 12 3 C16 1 18 7 12 12Z", "#dd9cac") + `<circle cx="12" cy="12" r="2" fill="#fff"/>`,
+    "클로버": spin([0, 90, 180, 270], "M12 12 C4 9 6 2 12 5 C18 2 20 9 12 12Z", "#7d9a69"),
+    "비": `<path d="M12 2 C16 9 18 12 18 16 C18 24 6 24 6 16 C6 12 9 8 12 2Z" fill="#7f9abc"/>`,
+    "물방울": `<circle cx="12" cy="12" r="9" fill="#fff" opacity=".6"/><path d="M7 10 C8 7 10 6 12 6" stroke="#fff" stroke-width="2.4" fill="none"/>`,
+    "수박": `<path d="M2 7 C3 17 8 21 12 21 C17 21 21 16 22 7Z" fill="#6f9a68"/><path d="M4.5 7 C6 15 9 18 12 18 C16 18 18 14 19.5 7Z" fill="#d8685f"/><path d="M9 10 V11 M13 13 V14 M16 10 V11" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`,
+    "별": `<path d="M12 2 L15 9 L22 9.5 L17 14 L18.5 21 L12 17.5 L5.5 21 L7 14 L2 9.5 L9 9Z" fill="#f0d998" stroke="#f0d998" stroke-width="2" stroke-linejoin="round"/>`,
+    "단풍": `<path d="M12 1 L14.5 7 L19 4 L18 10 L23 11 L18 15 L19 18 L13 17 L12 23 L11 17 L5 18 L6 15 L1 11 L6 10 L5 4 L9.5 7Z" fill="#b9512f"/>`,
+    "낙엽": `<path d="M3 21 C1 10 9 2 21 3 C22 15 14 22 3 21Z" fill="#8d6448"/><path d="M3 21 L16 8" stroke="#6d4a34" stroke-width="1.8"/>`,
+  };
+
+  const slides = document.getElementById("slides");
+  const progress = document.getElementById("progress");
+  const prev = document.getElementById("prev");
+  const next = document.getElementById("next");
+  prev.innerHTML = svg(24, `<path stroke-width="2" d="M15 4 C12 7 9 9 7 12 C9 15 12 17 15 20"/>`);
+  next.innerHTML = svg(24, `<path stroke-width="2" d="M9 4 C12 7 15 9 17 12 C15 15 12 17 9 20"/>`);
+
+  /* 태그를 만드는 도우미: el은 글자, draw는 그림 */
+  function el(tag, className = "", text = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text;
+    return node;
+  }
+  function draw(tag, className, drawing) {
+    const node = el(tag, className);
+    node.innerHTML = drawing;
+    return node;
+  }
+  /* 준비된 그림이 있으면 그림, 없으면 이모지 그대로 */
+  function bitNode(className, name) {
+    return bits[name]
+      ? draw("span", className, `<svg viewBox="0 0 24 24" aria-hidden="true">${bits[name]}</svg>`)
+      : el("span", className, name);
+  }
+
+  function addFloating(slide, name, count = 9) {
+    if (!name) return;
+    for (let i = 0; i < count; i++) {
+      const bit = bitNode("bit", name);
+      const size = 9 + Math.random() * 10;
+      const time = 11 + Math.random() * 8;                      // 떨어지는 데 11~19초
+      bit.setAttribute("aria-hidden", "true");
+      bit.style.left = Math.random() * 96 + "%";
+      bit.style.width = bit.style.height = bit.style.fontSize = size + "px";
+      bit.style.animationDuration = time + "s";
+      bit.style.animationDelay = -Math.random() * time + "s";
+      bit.style.setProperty("--rest", Math.random() * 90 + "%");
+      slide.append(bit);
+    }
+  }
+
+  /* ----- 첫 화면 ----- */
+  const cover = el("section", "slide cover");
+  cover.style.setProperty("--bg", "#d6e0e8");
+  cover.style.setProperty("--ground", "#cf5a48");
+  const words = el("div");
+  words.append(el("h1", "", opening.title), el("p", "", opening.text));
+  const gift = draw("button", "gift",
+    svg(100, `<path d="M16 46 H85 L82 93 C60 96 38 96 19 93Z" fill="#fffdf9" stroke="none"/><path d="M17 49 H84 L84 55 H17Z" fill="#dcd8d8" stroke="none"/><path d="M43 46 L44 95 H58 L58 46Z" fill="#cf4f42" stroke="none"/>`) +
+    svg(100, `<path d="M50 27 C38 4 18 8 23 20 C26 28 40 28 50 28 C62 28 76 27 78 18 C81 6 60 5 50 27Z" fill="#cf4f42" stroke="#a83a32"/><path d="M10 29 C36 27 64 27 91 29 L90 48 C64 50 36 50 11 48Z" fill="#fffdf9" stroke="none"/><path d="M42 28 H59 V49 H42Z" fill="#cf4f42" stroke="none"/>`));
+  gift.children[1].classList.add("lid");
+  gift.setAttribute("aria-label", "선물 열기");
+  [-70, -35, 0, 35, 70].forEach((x, i) => {
+    const heart = bitNode("heart", "하트");
+    heart.style.setProperty("--x", x + "px");
+    heart.style.setProperty("--r", x / 2 + "deg");
+    heart.style.animationDelay = i * 0.05 + "s";
+    gift.append(heart);
+  });
+  gift.onclick = () => { gift.classList.add("open"); setTimeout(() => go(1), 850); };
+  const party = el("div", "party");
+  const named = (drawing, name) => {
+    const box = el("div", "named");
+    box.append(draw("div", "buddy", drawing), el("span", "", name));
+    return box;
+  };
+  party.append(named(dong("hat"), opening.names[0]), gift, named(bbyo("hat"), opening.names[1]));
+  cover.append(words, el("div", "ground"), party);
+  addFloating(cover, "눈", 7);
+  slides.append(cover);
+
+  /* 하트에 쓸 작은 정사각형 사진. 큰 사진 136장을 한꺼번에 띄우면 폰이 힘들어해서 미리 줄여둬요 */
+  const tiles = [];
+  function addTile(img, top = 0.5) {
+    const canvas = document.createElement("canvas");
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    canvas.width = canvas.height = 96;
+    canvas.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) * top, side, side, 0, 0, 96, 96);
+    tiles.push(canvas);
+  }
+
+  /* ----- 12개월: 배열을 돌면서 화면을 찍어내요 ----- */
+  months.forEach((m, i) => {
+    const [ground, text, tilt, prop, extra] = looks[i];
+    const slide = el("section", `slide month ${i % 2 ? "even" : ""}`);
+    const style = {
+      "--bg": m.bg, "--ground": ground, "--text": text, "--tilt": tilt + "deg",
+      "--tape-x": ["36%", "64%", "62%", "36%"][i % 4], "--tape-r": [-2, -4, 3, 2][i % 4] + "deg",
+    };
+    for (const key in style) slide.style.setProperty(key, style[key]);
+
+    const photo = draw("div", "photo", svg(60, `<path d="M6 18 H18 L23 9 H38 L43 18 H54 V50 H6Z" stroke="#a7a2b0" stroke-width="2"/><circle cx="30" cy="33" r="9" stroke="#a7a2b0" stroke-width="2"/>`));
+    photo.append(el("span", "", m.photo.split("/").pop()));
+    const img = el("img");
+    img.alt = m.caption;
+    img.onload = () => addTile(img);
+    img.onerror = () => img.remove();   // 사진이 아직 없으면 카메라 그림이 보여요
+    if (m.pos) img.style.objectPosition = m.pos;
+    if (m.fit) img.style.objectFit = m.fit;
+    img.src = m.photo;
+    photo.append(img);
+
+    const front = el("div", "face");
+    front.append(photo, el("div", "caption", m.caption));
+    const card = el("button", "card");
+    card.append(front, el("div", "face back", m.back));
+    card.onclick = () => card.classList.toggle("flipped");
+
+    const polaroid = el("div", "polaroid");
+    polaroid.append(card, el("span", "tape"));
+
+    const scene = el("div", "scene");
+    scene.append(draw("div", "prop", svg(100, props[prop])), draw("div", "buddy", dong(extra)), draw("div", "buddy", bbyo(extra)));
+    if (m.say) scene.append(el("div", "say", m.say));
+
+    slide.append(el("h2", "", `${i + 1}월`), polaroid, el("div", "ground"), scene);
+    addFloating(slide, m.float);
+    slides.append(slide);
+    progress.append(el("span"));
+  });
+
+  /* ----- 타라라락 사진 ----- */
+  const pour = el("section", "slide pour");
+  pour.style.setProperty("--bg", "#cdd5c4");
+  pour.style.setProperty("--ground", "#6f8f78");
+  const pile = el("div", "pile");
+  const pourSay = el("div", "say", pileText.start);
+  const pourScene = el("div", "scene");
+  pourScene.append(draw("div", "buddy", dong("")), draw("div", "buddy", bbyo("")), pourSay);
+  pour.append(el("h1", "", pileText.title), pile, el("div", "ground"), pourScene);
+  slides.append(pour);
+
+  /* photos/more 안의 01.jpg, 02.jpg ... 를 없는 번호가 나올 때까지 불러와요 */
+  const morePhotos = [];
+  function loadMore(number) {
+    const img = el("img");
+    img.alt = "";
+    img.onload = () => { morePhotos.push(img); addTile(img); loadMore(number + 1); };
+    img.src = `photos/more/${String(number).padStart(2, "0")}.jpg`;
+  }
+  loadMore(1);
+
+  let pourTimer;
+  function stopPour() { clearTimeout(pourTimer); }
+  function startPour() {
+    stopPour();
+    pile.replaceChildren();
+    pourSay.textContent = pileText.start;
+    // 사진이 아직 없으면 카메라 그림 24장으로 미리 보여줘요
+    const total = () => morePhotos.length || 24;
+    const spots = [];                       // 화면을 3 x 4칸으로 나눠 골고루 던져요
+    function toss(i) {
+      if (i >= total()) { pourSay.textContent = pileText.end; return; }
+      if (!spots.length) for (let n = 0; n < 12; n++) spots.splice(Math.random() * (spots.length + 1), 0, n);
+      const spot = spots.pop();
+      const snap = el("div", "snap");
+      snap.style.setProperty("--x", 20 + (spot % 3) * 30 + (Math.random() * 10 - 5) + "%");
+      snap.style.setProperty("--y", 15 + Math.floor(spot / 3) * 21 + (Math.random() * 8 - 4) + "%");
+      snap.style.setProperty("--r", Math.random() * 20 - 10 + "deg");
+      if (morePhotos[i]) snap.append(morePhotos[i]);
+      else {
+        const blank = draw("div", "", svg(60, `<path d="M6 18 H18 L23 9 H38 L43 18 H54 V50 H6Z" stroke="#a7a2b0" stroke-width="2"/><circle cx="30" cy="33" r="9" stroke="#a7a2b0" stroke-width="2"/>`));
+        blank.style.setProperty("--c", months[i % months.length].bg);
+        snap.append(blank);
+      }
+      pile.append(snap);
+      if (pile.children.length > 48) pile.firstChild.remove();   // 맨 밑에 깔려 안 보이는 사진은 치워요
+      // 갈수록 빨라지다가, 마지막 8장은 다시 천천히
+      const left = total() - i - 1;
+      const fastest = total() > 40 ? 95 : 170;
+      const wait = left < 8 ? Math.max(fastest, 480 - left * 45) : Math.max(fastest, 700 - i * 75);
+      pourTimer = setTimeout(() => toss(i + 1), wait);
+    }
+    pourTimer = setTimeout(() => toss(0), 900);
+  }
+
+  /* ----- 케이크 ----- */
+  const cake = el("section", "slide cake");
+  cake.style.setProperty("--bg", "#ecd6d3");
+  cake.style.setProperty("--ground", "#cf5a48");
+  const cakeParty = el("div", "party");
+  cakeParty.append(draw("div", "buddy", dong("hat")), draw("button", "cakebox", svg(100, `
+    <path d="M5 89 H95 C93 95 86 96 80 96 H20 C14 96 7 95 5 89Z" fill="#fffdf9" stroke="none"/><path d="M12 93 H88" stroke="#d5d0d3" stroke-width="1.5"/>
+    <path d="M14 54 H86 V89 H14Z" fill="#fff8ee" stroke="none"/>
+    <path d="M14 69 H86 V76 H14Z" fill="#d8736b" stroke="none"/><path d="M14 71 H86 V74 H14Z" fill="#f6e3b4" stroke="none"/>
+    <path d="M12 56 C12 45 88 45 88 56 C89 65 80 65 77 59 C75 67 64 67 62 60 C60 67 48 67 46 60 C44 67 33 67 31 60 C28 66 12 66 12 56Z" fill="#fffefc" stroke="#e6dcd3" stroke-width="1"/>
+    <g fill="#cf4f42" stroke="none"><path d="M22 50 C15 45 17 38 22 37 C27 38 29 45 22 50Z M41 48 C34 43 36 36 41 35 C46 36 48 43 41 48Z M59 48 C52 43 54 36 59 35 C64 36 66 43 59 48Z M78 50 C71 45 73 38 78 37 C83 38 85 45 78 50Z"/></g>
+    <g fill="#6f8f68" stroke="none"><path d="M18 37 L22 40 L26 37 L22 35Z M37 35 L41 38 L45 35 L41 33Z M55 35 L59 38 L63 35 L59 33Z M74 37 L78 40 L82 37 L78 35Z"/></g>
+    <path d="M32 47 V24 M50 46 V20 M68 47 V24" stroke="#86a9c6" stroke-width="3.4"/>
+    <g class="smoke" stroke="#8f8a9c" stroke-width="1.6"><path d="M32 20 C28 15 36 12 32 6 M50 16 C46 11 54 8 50 2 M68 20 C64 15 72 12 68 6"/></g>
+    <g class="flames"><g class="flame" fill="#eeb04a" stroke="none"><path d="M32 8 C37 14 36 20 32 20 C28 20 27 14 32 8Z"/><path d="M50 4 C55 10 54 16 50 16 C46 16 45 10 50 4Z"/><path d="M68 8 C73 14 72 20 68 20 C64 20 63 14 68 8Z"/></g></g>`)), draw("div", "buddy", bbyo("hat")));
+  const cakeButton = cakeParty.querySelector(".cakebox");
+  cakeButton.setAttribute("aria-label", "촛불 끄기");
+  const hint = el("p", "", cakeHint.ready);
+  const BLOW_LEVEL = 0.02;   // ★ 촛불 감도: 안 꺼지면 더 작게(0.01), 말소리에도 꺼지면 더 크게(0.05)
+  const flames = [...cakeParty.querySelectorAll(".flames path")];
+  let mic = null;          // 듣고 있는 마이크
+  let cakeStep = "ready";  // ready(처음) → asking(허용 창) → listening(부는 중) 또는 tap(눌러서 끄기) → out(꺼짐)
+  let cakeTimers = [];
+
+  function say(text) {
+    hint.textContent = text;
+    hint.classList.remove("pop");
+    void hint.offsetWidth;                 // 애니메이션을 처음부터 다시
+    hint.classList.add("pop");
+  }
+  function stopMic() {
+    if (!mic) return;
+    cancelAnimationFrame(mic.frame);
+    mic.stream?.getTracks().forEach((track) => track.stop());
+    mic.audio.close();
+    mic = null;
+  }
+  function resetCake() {                   // 촛불을 다시 켜요
+    stopMic();
+    cakeTimers.forEach(clearTimeout);
+    cakeTimers = [];
+    cakeStep = "ready";
+    cake.classList.remove("out");
+    cakeButton.style.setProperty("--blow", 0);
+    flames.forEach((flame) => flame.classList.remove("off"));
+    hint.textContent = cakeHint.ready;
+  }
+  function blowOut() {
+    if (cakeStep === "out") return;
+    cakeStep = "out";
+    stopMic();
+    flames.forEach((flame) => flame.classList.add("off"));
+    cake.classList.add("out");
+    cakeTimers.push(setTimeout(() => go(all.indexOf(ending)), 1600));
+  }
+  function useTap() {                      // 마이크를 못 쓰면 눌러서 끄기
+    stopMic();
+    cakeStep = "tap";
+    say(cakeHint.noMic);
+  }
+
+  async function listen() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!navigator.mediaDevices?.getUserMedia || !AudioCtx) return useTap();
+    cakeStep = "asking";
+    const me = mic = { audio: new AudioCtx() };   // 아이폰은 누른 순간에 바로 만들어야 해요
+    me.audio.resume();
+    try {
+      // 잡음 제거가 켜져 있으면 "후~" 소리도 지워져서 꺼둬요
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+      if (mic !== me) return stream.getTracks().forEach((track) => track.stop());   // 그사이 다른 화면으로 갔을 때
+      me.stream = stream;
+      await me.audio.resume();
+    } catch {
+      if (mic === me) useTap();
+      return;
+    }
+    const analyser = me.audio.createAnalyser();
+    analyser.fftSize = 1024;
+    me.audio.createMediaStreamSource(me.stream).connect(analyser);
+    const wave = new Float32Array(analyser.fftSize);
+
+    cakeStep = "listening";
+    say(cakeHint.blow);
+    cakeTimers.push(setTimeout(() => { if (cakeStep === "listening") say(cakeHint.again); }, 7000));
+
+    const began = performance.now();
+    let before = began, quiet = 0, power = 0, loudest = 0;
+    (function hear(now) {
+      if (mic !== me) return;
+      const passed = Math.min(Math.max(now - before, 0), 60);
+      before = now;
+      analyser.getFloatTimeDomainData(wave);
+      const loud = Math.sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length);   // 소리 크기 0~1
+      loudest = Math.max(loudest, loud);
+      if (now - began > 3000 && loudest < 0.00002) return useTap();             // 허용했는데 소리가 전혀 안 들어올 때
+      if (now - began < 400) quiet = Math.max(quiet, Math.min(loud, 0.015));    // 처음 0.4초는 주변 소리 재기
+      else {
+        const blowing = loud > Math.max(BLOW_LEVEL, quiet * 1.8);
+        power = Math.max(0, power + (blowing ? passed : -passed * 0.35));        // 불면 차고, 멈추면 줄어요
+        cakeButton.style.setProperty("--blow", Math.min(1, loud * 14).toFixed(2));
+        flames.forEach((flame, i) => flame.classList.toggle("off", power > (i + 1) * 150));   // 0.15초마다 하나씩
+        if (power > 450) return blowOut();
+      }
+      me.frame = requestAnimationFrame(hear);
+    })(began);
+  }
+
+  cakeButton.onclick = () => {
+    if (cakeStep === "ready") listen();
+    else if (cakeStep === "tap" || cakeStep === "listening") blowOut();
+  };
+  cake.append(el("h1", "", cakeText), hint, el("div", "ground"), cakeParty);
+  addFloating(cake, "하트", 5);
+  slides.append(cake);
+
+  /* ----- 하트 엔딩 ----- */
+  const ending = el("section", "slide ending");
+  ending.style.setProperty("--bg", "#3b3f5e");
+  ending.style.setProperty("--text", "#fffdf6");
+  ending.style.setProperty("--ground", "#7a80a8");
+  const heartBox = el("div", "heartbox");
+  const last = el("p", "last");
+  for (const letter of lastWords) last.append(el("span", "", letter));
+  const endScene = el("div", "scene");
+  endScene.append(draw("div", "buddy", dong("")), draw("div", "buddy", bbyo("")));
+  ending.append(heartBox, last, el("div", "ground"), endScene);
+  addFloating(ending, "별", 7);
+  slides.append(ending);
+
+  /* 하트 안에 점 count개를 고르게 놓아요. 결과의 x, y, size는 하트 너비를 1로 본 값이에요 */
+  function heartSpots(count) {
+    const inside = (x, y) => (x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0;   // 하트 방정식
+    const W = 2.28, H = 2.2, top = 1.22;
+    let best = null;
+    for (let rows = 3; rows < 60; rows++) {
+      const step = H / rows, parts = [];
+      for (let k = 0; k < rows; k++) {
+        const y = top - (k + 0.5) * step;
+        let from = null;
+        for (let x = -1.2; x <= 1.2; x += 0.005) {      // 이 줄에서 하트 안쪽인 구간 찾기
+          if (inside(x, y)) from ??= x;
+          else if (from !== null) { parts.push({ y, from, len: x - from }); from = null; }
+        }
+      }
+      const total = parts.reduce((sum, p) => sum + p.len, 0);
+      const gap = Math.abs(total / count - step);       // 가로 간격과 세로 간격이 비슷할수록 예뻐요
+      if (!best || gap < best.gap) best = { gap, parts, total, step };
+    }
+    const { parts, total, step } = best;
+    parts.forEach((p) => { p.exact = p.len / total * count; p.n = Math.floor(p.exact); });
+    let rest = count - parts.reduce((sum, p) => sum + p.n, 0);
+    [...parts].sort((a, b) => (b.exact - b.n) - (a.exact - a.n)).slice(0, rest).forEach((p) => p.n++);
+    return parts.flatMap((p) => Array.from({ length: p.n }, (_, k) => ({
+      x: (p.from + (k + 0.5) * p.len / p.n + W / 2) / W,
+      y: (top - p.y) / H,
+      size: step / W,
+    })));
+  }
+
+  let endTimers = [];
+  function stopEnding() { endTimers.forEach(clearTimeout); endTimers = []; }
+  function startEnding() {
+    stopEnding();
+    heartBox.className = "heartbox";
+    [...last.children].forEach((letter) => letter.classList.remove("on"));
+    // 사진이 하나도 없으면 색종이 136장으로 보여줘요
+    const pieces = tiles.length ? tiles : Array.from({ length: 136 }, (_, i) => {
+      const paper = el("div");
+      paper.style.setProperty("--c", months[i % months.length].bg);
+      return paper;
+    });
+    const spots = heartSpots(pieces.length);
+    const width = heartBox.clientWidth;
+    pieces.forEach((piece, i) => {
+      const { x, y, size } = spots[i];
+      const style = {
+        "--x": x * 100 + "%", "--y": y * 100 + "%", "--size": size * width * 1.02 + "px",
+        "--dx": (Math.random() - x) * innerWidth * 1.15 + "px",
+        "--dy": (Math.random() * 1.05 - y * 0.5) * innerHeight * 0.95 + "px",
+        "--r": Math.random() * 80 - 40 + "deg",
+        "--wait": Math.random() * 1.9 + "s",
+      };
+      piece.className = "tile fly";
+      for (const key in style) piece.style.setProperty(key, style[key]);
+    });
+    heartBox.replaceChildren(...pieces);
+    const later = (ms, job) => endTimers.push(setTimeout(job, ms));
+    later(900, () => heartBox.classList.add("gather"));            // 흩어진 사진이 모이기 시작
+    [...last.children].forEach((letter, i) => later(2700 + i * 130, () => letter.classList.add("on")));
+    later(4600, () => heartBox.classList.add("beat"));             // 다 모이면 두근
+  }
+
+  /* ----- 지금 몇 번째 화면인지 ----- */
+  const all = [...slides.children];
+  let current = 0;
+
+  function go(index) {
+    all[index]?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+  }
+
+  function update(index) {
+    if (index !== current) {
+      if (all[index] === pour) startPour();
+      else stopPour();
+      if (all[index] === ending) startEnding();
+      else stopEnding();
+      resetCake();                                                 // 돌아오면 촛불을 다시 켜요
+    }
+    current = index;
+    all[index].classList.add("seen");   // 인화 효과 시작
+    all.forEach((s, i) => s.classList.toggle("now", i === index));
+    if (index > 0) gift.classList.remove("open");
+    progress.classList.toggle("show", index >= 1 && index <= months.length);
+    [...progress.children].forEach((bar, i) => bar.classList.toggle("on", i < index));
+    progress.style.color = getComputedStyle(all[index]).color;
+    prev.disabled = index === 0;
+    next.disabled = index === 0 || all[index] === cake || all[index] === ending;
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) update(all.indexOf(e.target)); });
+  }, { root: slides, threshold: 0.6 });
+  all.forEach((s) => observer.observe(s));
+
+  prev.onclick = () => go(current - 1);
+  next.onclick = () => go(current + 1);
+  addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") go(current + 1);
+    if (e.key === "ArrowLeft") go(current - 1);
+  });
+
+  update(0);
+</script>
+</body>
+</html>
