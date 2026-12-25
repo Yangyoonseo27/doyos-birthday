@@ -146,10 +146,11 @@
   .back {
     transform: rotateY(180deg);
     align-items: center; justify-content: center;
-    padding: 26px 22px;
-    font: 500 18px/1.75 var(--font);
+    padding: 20px 20px; text-align: left;
+    font: 500 17px/1.6 var(--font);
     white-space: pre-line; word-break: keep-all;
   }
+  .back span { display: block; text-wrap: pretty; }
   .photo {
     position: relative; flex: 1; min-height: 0; overflow: hidden;
     display: grid; place-content: center; justify-items: center; gap: 2px;
@@ -157,7 +158,7 @@
   }
   .photo svg { width: 38px; height: 38px; }
   .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .caption { padding: 5px 2px 3px; font: 600 clamp(15px, 2.4vh, 17px)/2 var(--font); text-align: left; }
+  .caption { padding: 9px 2px 7px; font: 600 clamp(14.5px, 2.3vh, 16.5px)/1.4 var(--font); text-align: left; word-break: keep-all; text-wrap: balance; }
 
   /* 사진 인화 효과 */
   .photo { filter: brightness(1.9) contrast(.4) saturate(0); }
@@ -172,7 +173,9 @@
   }
 
   .sticker { position: absolute; z-index: 2; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(40,34,60,.28)); }
-  .sticker.big { width: 48px; height: 48px; right: -17px; bottom: 34px; transform: rotate(13deg); }
+  .sticker { transition: opacity .3s .25s; }
+  .card.flipped ~ .sticker { opacity: 0; transition-delay: 0s; }   /* 뒷면 글을 가리지 않게 */
+  .sticker.big { width: 48px; height: 48px; right: -17px; bottom: 66px; transform: rotate(13deg); }
   .sticker.small { width: 31px; height: 31px; left: -13px; top: 25%; transform: rotate(-15deg); }
   .even .sticker.big { right: auto; left: -17px; transform: rotate(-13deg); }
   .even .sticker.small { left: auto; right: -13px; transform: rotate(15deg); }
@@ -405,18 +408,42 @@
      pos     : (선택) 사진이 잘릴 때 보여줄 위치. "50% 0%"는 맨 위, "50% 100%"는 맨 아래
      fit     : (선택) "contain"이면 자르지 않고 전체를 보여줘요 */
   const months = [
-    { photo: "photos/01.jpg", caption: "1월, ○○에서",  back: "그때 못 한 말을\n여기에 적어줘", say: "사진 눌러봐!",       float: "눈",     bg: "#cbd9e3" },
-    { photo: "photos/02.jpg", caption: "2월, ○○에서",  back: "2월의 너에게",  say: "초콜릿 먹을래?",     float: "하트",   bg: "#e6c3c6" },
-    { photo: "photos/03.jpg", fit: "contain", caption: "3월, ○○에서",  back: "3월의 너에게",  say: "어, 새싹이다",       float: "새싹",   bg: "#e8dfb6" },
-    { photo: "photos/04.jpg", caption: "4월, ○○에서",  back: "4월의 너에게",  say: "꽃잎 잡았다!",       float: "벚꽃",   bg: "#f0d9dd" },
-    { photo: "photos/05.jpg", caption: "5월, ○○에서",  back: "5월의 너에게",  say: "도시락 싸왔지롱",    float: "클로버", bg: "#c6d3b8" },
-    { photo: "photos/06.jpg", caption: "6월, ○○에서",  back: "6월의 너에게",  say: "우산 같이 쓰자",     float: "비",     bg: "#b4c1d2" },
-    { photo: "photos/07.jpg", caption: "7월, ○○에서",  back: "7월의 너에게",  say: "풍덩!",              float: "물방울", bg: "#b2d2d4" },
-    { photo: "photos/08.jpg", pos: "50% 25%", caption: "8월, ○○에서",  back: "8월의 너에게",  say: "가운데는 너 먹어",   float: "수박",   bg: "#efd598" },
-    { photo: "photos/09.jpg", caption: "9월, ○○에서",  back: "9월의 너에게",  say: "달 진짜 크다",       float: "별",     bg: "#535c82" },
-    { photo: "photos/10.jpg", caption: "10월, ○○에서", back: "10월의 너에게", say: "제일 예쁜 거 주웠어", float: "단풍",   bg: "#dfb18a" },
-    { photo: "photos/11.jpg", caption: "11월, ○○에서", back: "11월의 너에게", say: "호호 불어 먹어",     float: "낙엽",   bg: "#c9b4a3" },
-    { photo: "photos/12.jpg", caption: "12월, ○○에서", back: "12월의 너에게", say: "벌써 열두 장째야",   float: "눈",     bg: "#36584c" },
+    { photo: "photos/01.jpg", caption: "동글이랑 뽀죡이 결성!!!!",
+      back: "스케이트장에서 처음만나 같이 일하다가 추운겨울날 서로 좋아하게 되었따…\n추워서 그랬낭? 히히\n근데 동효가 고백을 안해서 석이 나갔다",
+      say: "사진 눌러봐!",       float: "눈",     bg: "#cbd9e3" },
+    { photo: "photos/02.jpg", caption: "첫 제주도..♥️",
+      back: "알바 끝나구 첫 제주도 ~~\n짧게 돌아올수밖에 없었지만 난 오빠랑 첫 여행이라 너무 행복했어\n요리해서 같이 먹구 자고 일어난 다음날 아침 다 생생하게 기억나",
+      say: "제주도 또 가자",     float: "하트",   bg: "#e6c3c6" },
+    { photo: "photos/03.jpg", fit: "contain", caption: "아맞따 우리 대학생이지..?ㅎ",
+      back: "공대 3,4학년의 비극…. 개강하자마자 공부지옥에 갇혔어 ㅠ\n그래도 3월까지는 시간 짬짬히 내서 잘 놀러다녔던거같앵!\n동효가 해준 요리도 맛있게 먹구 동효오빠 더 더 좋아졌어",
+      say: "어, 새싹이다",       float: "새싹",   bg: "#e8dfb6" },
+    { photo: "photos/04.jpg", caption: "바쁜 시험기간 속 벚꽃구경",
+      back: "같이 맞는 첫 시험기간이라 더 싸우기도 하고 힘든시간이 많았지만 잘 이겨내조서 고맙다 ㅎㅎ\n그때 예민하게 굴어서 미안해애\n함께 보내는 시간이 많아서 좋았어\n근데 동효의 첫 고슴도치 케이크 잊지못해 ㅋ",
+      say: "꽃잎 잡았다!",       float: "벚꽃",   bg: "#f0d9dd" },
+    { photo: "photos/05.jpg", caption: "푸릇푸릇 아쿠아리움 행복해",
+      back: "중간고사 끝나구 우리 집에만 있지말구 나가서 데이트하자! 하구 아쿠아리움도 가고 보겜카두 가고 방탈출도 가고\n우리 다시 이때처럼 밖에서 데이트 많이하구싶따 ㅎㅎㅎ",
+      say: "도시락 싸왔지롱",    float: "클로버", bg: "#c6d3b8" },
+    { photo: "photos/06.jpg", caption: "종강하구 바다가가~~",
+      back: "이제 방학시작이다!!! 많이놀자!!! 하면서 설렜던 날들\n점점 이때부터 서로한테 편해지기 시작했찌",
+      say: "우산 같이 쓰자",     float: "비",     bg: "#b4c1d2" },
+    { photo: "photos/07.jpg", caption: "한달내내 피방에서 살던날들",
+      back: "내가 이때 많이 힘들어했어서 동효오빠가 많이 챙겨줘서 고마워\n오빠 덕분에 잘 이겨내고 있엉\n이때는 사진이 많이 없더라\n오빠 내 얼굴 찍힌 사진이 거의 없었어..",
+      say: "한 판만 더",              float: "물방울", bg: "#b2d2d4" },
+    { photo: "photos/08.jpg", pos: "50% 25%", caption: "여름방학 성심당 털기 대작전 ㅎㅎ",
+      back: "여름방학을 알차게 재밌게 보내자고 마음먹었지만 .. 우울한 여름방학을 보내버렸따\n하지만 오빠가 옆에 있어줘서 고마웠어\n내가 울고 막 난리치고 해도 받아주고 안정시켜줘서 고마웠오",
+      say: "튀소 내 거야",   float: "수박",   bg: "#efd598" },
+    { photo: "photos/09.jpg", caption: "우리 춘천가서 사깜? ♡",
+      back: "춘천 여행 나 너무 좋았자낭~ 국내여행 다녀본 곳 중에서 손에 꼽을정도로 정말 재밌었어\n우리의 미친 레일바이크를 잊지 못해…\n오빠랑 밤에 공원 산책하면서 춘천와서 사는것도 좋을거같다 얘기한것도 행복했어",
+      say: "레일바이크 꽉 잡아!!",       float: "별",     bg: "#535c82" },
+    { photo: "photos/10.jpg", caption: "시험기간 어게인 ㅜ 독서실에서 살던날들",
+      back: "기말 정병 어게인…. 흠\n그래도 2학기에는 우리둘다 수업을 많이 안들어서 나름 안정된 학업 생활을 이어나갔던것 같아.\n오빠랑 밤에는 독서실 같이 가서 밤새고 서로 망했다고 한탄하던거 기억나 ㅎㅋㅋㅋ",
+      say: "제일 예쁜 거 주웠어", float: "단풍",   bg: "#dfb18a" },
+    { photo: "photos/11.jpg", caption: "추어도 실내에서 잘놀아요 (훠궈에 빠져버렷따..)",
+      back: "사실 11월에도 우린 계속 공부하고 카공하고 카페 질리도록 갔었지 ㅠ 하루에 카페 3번간적도 있었어..\n그래도 공부 끝나고 집에 와서 같이 체인소맨도 보고, 닥터 엑스도 보고 하면서 나름 소소한 행복을 누려서 좋았오",
+      say: "훠궈 또 먹을래?",     float: "낙엽",   bg: "#c9b4a3" },
+    { photo: "photos/12.jpg", caption: "1주년이 가까워 온다 ᯓᡣ𐭩 (기대기대)",
+      back: "진짜 설레!!! 우리가 만났던 계절이 돌아왔엉 이제 곧 1주년이야!!!\n시험기간이 끝나구 이제 우리도 방학이다\n오빠 이번방학 때 싸우지말고 여유로운 방학 보내자\n24살의 윤서와 27살의 동효를 응원해 ! ♥️",
+      say: "벌써 열두 장째야",   float: "눈",     bg: "#36584c" },
   ];
 
   /* =====================================================
@@ -745,7 +772,9 @@
     const front = el("div", "face");
     front.append(photo, el("div", "caption", m.caption));
     const card = el("button", "card");
-    card.append(front, el("div", "face back", m.back));
+    const back = el("div", "face back");
+    back.append(el("span", "", m.back));
+    card.append(front, back);
     card.onclick = () => { card.classList.toggle("flipped"); sfx.flip(); };
 
     const polaroid = el("div", "polaroid");
@@ -768,6 +797,21 @@
     slides.append(slide);
     progress.append(el("span"));
   });
+
+  /* 뒷면 글이 길면 카드에 들어갈 때까지 글자를 조금씩 줄여요 */
+  function fitBacks() {
+    document.querySelectorAll(".back").forEach((back) => {
+      const text = back.firstChild, room = back.clientHeight - 40;
+      for (let size = 18; size >= 11; size -= 0.5) {
+        back.style.fontSize = size + "px";
+        if (text.offsetHeight <= room) break;
+      }
+    });
+  }
+  fitBacks();
+  document.fonts?.ready.then(fitBacks);
+  document.fonts?.addEventListener?.("loadingdone", fitBacks);
+  addEventListener("resize", fitBacks);
 
   /* ----- 타라라락 사진 ----- */
   const pour = el("section", "slide pour");
